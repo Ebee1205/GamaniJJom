@@ -110,6 +110,21 @@ def run_log_selftest(log) -> None:
     log.info("APP", "-- LOG TEST END --")
 
 
+def acquire_single_instance(log):
+    """첫 인스턴스면 가드를, 이미 실행 중이면 None을 반환한다."""
+    from src.adapters.windows.single_instance import SingleInstanceGuard
+
+    guard = SingleInstanceGuard()
+    if guard.is_primary:
+        return guard
+
+    guard.close()
+    log.warning("APP", "GamaniJJom is already running; exiting this instance")
+    if sys.stderr is not None:  # --windowed 빌드에서는 None
+        print("GamaniJJom is already running.", file=sys.stderr)
+    return None
+
+
 def run(ctx, args: argparse.Namespace) -> ExitCode:
     cfg = ctx.cfg
     ctx.log.info(
@@ -126,6 +141,19 @@ def run(ctx, args: argparse.Namespace) -> ExitCode:
         print("Configuration, logger, PySide6 and Win32 imports OK (GUI not tested).")
         return ExitCode.OK
 
+    guard = acquire_single_instance(ctx.log)
+    if guard is None:
+        return ExitCode.OK
+    try:
+        return run_gui(ctx, args)
+    finally:
+        guard.close()
+
+
+def run_gui(ctx, args: argparse.Namespace) -> ExitCode:
+    from PySide6.QtCore import QTimer, QCoreApplication
+    from PySide6.QtWidgets import QApplication
+    from src.ui.application import DesktopController
     from src.adapters.windows.window_api import enable_dpi_awareness
 
     enable_dpi_awareness()
@@ -157,7 +185,6 @@ def run(ctx, args: argparse.Namespace) -> ExitCode:
             nonlocal shutdown_requested
             if shutdown_requested:
                 ctx.log.warning("APP", "Force quit (signal received multiple times)")
-                import os
                 os._exit(0)
             shutdown_requested = True
             ctx.log.info("APP", f"Received signal {signum}, shutting down...")
