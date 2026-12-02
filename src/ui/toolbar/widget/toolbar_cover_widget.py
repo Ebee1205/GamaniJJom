@@ -279,7 +279,7 @@ class ToolbarCoverWidget(QWidget):
     def set_target(self, target):
         self._primary_screen = target is None
         self.lock_button.setEnabled(target is not None)
-        text = '주모니터 전체 화면 캡처' if target is None else f'{target.title} · 클릭: 캡처'
+        text = '위젯이 위치한 모니터 전체 화면 캡처' if target is None else f'{target.title} · 클릭: 캡처'
         self.setAccessibleName(text)
         self.setToolTip(text + '\n드래그: 이동 · 우클릭: 도구')
         self.update()

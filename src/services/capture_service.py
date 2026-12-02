@@ -39,6 +39,10 @@ class CaptureService:
                 else lambda: self.grabber.grab(target.hwnd))
         return self._capture(grab, self._target_info(target))
 
+    def capture_screen(self, screen) -> Path:
+        """Save the monitor selected by the toolbar before it is hidden."""
+        return self._capture(lambda: self.grabber.grab_screen(screen), "screen=toolbar_monitor")
+
     def capture_region(self, rect: WindowRect) -> Path:
         return self._capture(lambda: self.grabber.grab_region(rect), f"region={rect}")
 

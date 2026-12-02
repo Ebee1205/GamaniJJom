@@ -1,5 +1,6 @@
 """One toolbar: dispatch policy events, apply lock effects and render intent."""
 from PySide6.QtCore import QObject, QTimer, Qt, Signal
+from PySide6.QtGui import QGuiApplication
 
 from src.adapters.windows.window_event_watcher import WindowEventWatcher
 import src.models.toolbar_event_schema as tb_es
@@ -244,7 +245,7 @@ class ToolbarController(QObject):
             self.window.toolbar.more_menu.hide()
         self.dispatch(tb_es.TargetDisconnected(self.current_position()))
         self.update()
-        self._debug("TOOLBAR", "Disconnected; capture mode=primary_screen")
+        self._debug("TOOLBAR", "Disconnected; capture source=toolbar_monitor")
 
     def open_window_list(self):
         if self._disposed:
@@ -371,13 +372,16 @@ class ToolbarController(QObject):
         if not primary and not self._require_attachment():
             return
         target = None if primary else self.attachment.target
+        # Resolve in Qt logical coordinates before hiding the toolbar or scheduling capture.
+        screen = ((QGuiApplication.screenAt(self.window.frameGeometry().center())
+                   or self.window.screen()) if primary else None)
         self._capturing_primary_screen = primary
         self._capturing = True
         self._set_capture_busy(True)
         if primary:
             self._hide_capture_controls()
         # Give the shutter/progress frame time to paint before synchronous capture.
-        QTimer.singleShot(35, lambda: self._complete_capture(target))
+        QTimer.singleShot(35, lambda: self._complete_capture(target, screen=screen))
 
     def _set_capture_busy(self, busy):
         toolbar = self.window.toolbar
@@ -402,7 +406,7 @@ class ToolbarController(QObject):
             self.window.toolbar.more_menu.hide()
         self.render()
 
-    def _complete_capture(self, requested_target, *, region=False):
+    def _complete_capture(self, requested_target, *, region=False, screen=None):
         if self._disposed:
             self._capturing = False
             return
@@ -411,7 +415,7 @@ class ToolbarController(QObject):
                 self.update()
                 saved_path = self.capture_service.capture_region(self._region.capture_rect())
             elif requested_target is None:
-                saved_path = self.capture_service.capture_primary_screen()
+                saved_path = self.capture_service.capture_screen(screen)
             else:
                 target = self.windows.read(requested_target)
                 saved_path = self.capture_service.capture(target)

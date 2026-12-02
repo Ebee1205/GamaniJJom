@@ -21,12 +21,16 @@ class WindowGrabber:
 
     @staticmethod
     def grab_primary_screen() -> QPixmap:
-        screen = QGuiApplication.primaryScreen()
+        return WindowGrabber.grab_screen(QGuiApplication.primaryScreen())
+
+    @staticmethod
+    def grab_screen(screen) -> QPixmap:
+        """Grab one complete QScreen, retaining its native pixel resolution."""
         if screen is None:
-            raise OSError("주모니터를 찾을 수 없습니다.")
+            raise OSError("캡처할 모니터를 찾을 수 없습니다.")
         pixmap = screen.grabWindow(0)
         if pixmap.isNull():
-            raise OSError("주모니터 화면을 캡처하지 못했습니다.")
+            raise OSError("모니터 화면을 캡처하지 못했습니다.")
         return pixmap
 
     def grab(self, hwnd: int) -> QPixmap:
