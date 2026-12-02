@@ -19,7 +19,7 @@ from typing import Callable
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QPainter, QPainterPath, QPen, QRegion
 
-from src.ui.resources import icon, theme_color
+from src.ui.resources import icon, theme_color, theme_token, tinted_icon
 
 ZONE_DEAD, ZONE_PRIMARY, ZONE_CHILD = 'dead', 'primary', 'child'
 
@@ -37,6 +37,7 @@ class CoverState:
     busy: bool = False
     spin_angle: int = 0
     flashing: bool = False
+    pressed: bool = False
 
 
 class SlotLayout(ABC):
@@ -149,6 +150,11 @@ class ToolbarTheme(ABC):
         region = QRegion(self.cover_path(QRectF(0, 0, s, s)).toFillPolygon().toPolygon())
         return self.clip_to_dock(region, dock)
 
+    def outline_pen(self):
+        # Use the same outline token and thickness as all QSS surfaces and controls.
+        return QPen(theme_color('border-surface'),
+                    float(theme_token('border-width').removesuffix('px')))
+
     # ---- Painting: default implementation built on the shape ------------------------
     def paint_cover(self, painter: QPainter, center: QPointF, state: CoverState):
         s = self.cover_extent
@@ -157,11 +163,16 @@ class ToolbarTheme(ABC):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if state.dock:
             painter.setClipRect(self.visible_rect(rect, state.dock))
-        fill = 'bg-tool-checked' if state.locked else 'bg-button-hover' if state.hovered else 'bg-button'
+        fill = ('bg-tool-pressed' if state.pressed else
+                'bg-tool-hover' if state.hovered else 'bg-surface')
+        foreground = ('color-text-pressed' if state.pressed else
+                      'color-text-hover' if state.hovered else 'color-text')
         painter.setBrush(theme_color(fill))
-        painter.setPen(QPen(theme_color('border-primary' if state.locked else 'border-button'), 1))
+        painter.setPen(self.outline_pen()
+                       if self.name == 'circle' else Qt.PenStyle.NoPen)
         painter.drawPath(self.cover_path(rect))
-        icon('monitor' if state.primary_screen else 'camera').paint(
+        tinted_icon(icon('monitor' if state.primary_screen else 'camera'),
+                    theme_color(foreground)).paint(
             painter, int(center.x() - 13), int(center.y() - 13), 26, 26)
         if state.locked:
             self.paint_badge(painter, center + QPointF(18, 18), 'lock')
@@ -187,7 +198,8 @@ class ToolbarTheme(ABC):
         painter.setPen(QPen(theme_color('border-toolbar-badge'), 1))
         painter.setBrush(theme_color('bg-toolbar-badge'))
         painter.drawEllipse(center, 8, 8)
-        icon(icon_name).paint(painter, int(center.x() - 5), int(center.y() - 5), 10, 10)
+        tinted_icon(icon(icon_name), theme_color('color-toolbar-badge')).paint(
+            painter, int(center.x() - 5), int(center.y() - 5), 10, 10)
 
     def paint_inner(self, painter: QPainter, layout: SlotLayout, view):
         """Paint an expanded menu. `view` is the inner widget (tools, selected,
@@ -199,17 +211,24 @@ class ToolbarTheme(ABC):
         painter.scale(scale, scale)
         painter.translate(-center)
         for index, tool in enumerate(view.tools):
+            enabled = bool(tool.children) or toolbar.tool_enabled(tool.id)
             active = toolbar.tool_checked(tool.id)
             hovered = index == view.selected
             fill = (('bg-primary-hover' if hovered else 'bg-tool-checked') if active
                     else 'bg-tool-hover' if hovered else 'bg-surface')
+            if not enabled:
+                fill = 'bg-disabled'
+            foreground = ('color-text-disabled' if not enabled else 'color-text-checked' if active
+                          else 'color-text-hover' if hovered else 'color-text')
             painter.setBrush(theme_color(fill))
-            painter.setPen(QPen(theme_color('border-surface'), 1))
-            painter.setOpacity(progress * (1 if tool.children or toolbar.tool_enabled(tool.id) else .35))
+            painter.setPen(self.outline_pen()
+                           if self.name == 'circle' else Qt.PenStyle.NoPen)
+            painter.setOpacity(progress)
             painter.drawPath(layout.slot_path(index))
             anchor = layout.slot_anchor(index)
             icon_name = 'lock_filled' if tool.id == 'lock' else tool.icon
-            icon(icon_name).paint(painter, int(anchor.x() - 11), int(anchor.y() - 11), 22, 22)
+            tinted_icon(icon(icon_name), theme_color(foreground)).paint(
+                painter, int(anchor.x() - 11), int(anchor.y() - 11), 22, 22)
         painter.restore()
 
         self.paint_cover(painter, center, toolbar.cover_state())
@@ -217,14 +236,22 @@ class ToolbarTheme(ABC):
         for index, tool in enumerate(layout.child_tools):
             hovered = index == view.child_selected
             checked = toolbar.tool_checked(tool.id)
-            painter.setOpacity(1 if toolbar.tool_enabled(tool.id) else .35)
-            painter.setBrush(theme_color('bg-tool-hover' if hovered else 'bg-tool-checked' if checked else 'bg-surface'))
-            painter.setPen(QPen(theme_color('border-focus' if hovered else 'border-surface'), 1))
+            enabled = toolbar.tool_enabled(tool.id)
+            fill = ('bg-disabled' if not enabled else
+                    ('bg-primary-hover' if hovered else 'bg-tool-checked') if checked else
+                    'bg-tool-hover' if hovered else 'bg-surface')
+            foreground = ('color-text-disabled' if not enabled else 'color-text-checked' if checked
+                          else 'color-text-hover' if hovered else 'color-text')
+            painter.setOpacity(1)
+            painter.setBrush(theme_color(fill))
+            painter.setPen(self.outline_pen()
+                           if self.name == 'circle' else Qt.PenStyle.NoPen)
             painter.drawPath(layout.child_path(index))
             anchor = layout.child_anchor(index)
             icon_name = 'unlock' if tool.id == 'lock' and not checked else tool.icon
-            icon(icon_name).paint(painter, round(anchor.x() - 9), round(anchor.y() - 20), 18, 18)
-            painter.setPen(theme_color('color-text'))
+            tinted_icon(icon(icon_name), theme_color(foreground)).paint(
+                painter, round(anchor.x() - 9), round(anchor.y() - 20), 18, 18)
+            painter.setPen(theme_color(foreground))
             painter.drawText(QRectF(anchor.x() - 36, anchor.y() + 1, 72, 20), Qt.AlignmentFlag.AlignCenter, tool.label)
 
         painter.setOpacity(1)

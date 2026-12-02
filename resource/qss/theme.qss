@@ -2,67 +2,86 @@
    Use literal values in :root and var(--token-name) in component rules.
    Qt QSS does not resolve CSS custom properties itself. Python widgets can
    access the same tokens with theme_token() or theme_color(). */
+
+/* Black / Graphite + Lime accent
+   ------------------------------------------------------------------
+   Design rules
+   1. Surfaces are neutral grey, built as an elevation ramp:
+        window #0c0c0c  <  surface #1b1b1b  <  control #2c2c2c  <  hover #3a3a3a
+   2. Hover / preview / selection in lists and menus are ALWAYS neutral grey.
+   3. Lime is reserved for "state or primary action" only:
+        - primary button
+        - checked toggle (toolbar button, checkbox, radio)
+        - confirmed attachment in the window list
+        - progress / capture / window-highlight painting
+   4. Focus = lighter grey outline. Never lime text on hover.
+   Mono variant: replace the lime literals (#c6ff00 / #daff55 / #a6d600 and
+   rgba(198, 255, 0, N)) with greys. */
 :root {
     /* Text */
-    --color-text: #e5e9f0;
-    --color-text-muted: #a4b0c0;
-    --color-text-subtle: #929cab;
-    --color-text-disabled: #788292;
-    --color-text-selected: #f1f5fb;
-    --color-text-header: #acb9ca;
+    --color-text: #ececec;
+    --color-text-muted: #9c9c9c;
+    --color-text-subtle: #7a7a7a;
+    --color-text-disabled: #4d4d4d;
+    --color-text-selected: #101010;
+    --color-text-header: #a8a8a8;
 
-    /* Backgrounds */
-    --bg-window: #191d24;
-    --bg-surface: rgba(30, 35, 43, 245);
+    /* Interactive foregrounds */
+    --color-text-primary: #101010;
+    --color-text-hover: #ffffff;
+    --color-text-pressed: #ffffff;
+    --color-text-checked: #101010;
+
+    /* Backgrounds: neutral ramp */
+    --bg-window: #0c0c0c;
+    --bg-surface: rgba(27, 27, 27, 245);
     --bg-transparent: transparent;
-    --bg-button: #303949;
-    --bg-button-hover: #3b4960;
-    --bg-disabled: #252c37;
-    --bg-tool-hover: #394353;
-    --bg-tool-pressed: #536277;
-    --bg-tool-checked: #2e6655;
-    --bg-primary: #315f53;
-    --bg-primary-hover: #3c7465;
-    --bg-input: #222935;
-    --bg-input-selection: #486d94;
-    --bg-list: #202630;
-    --bg-list-selected: #354c60;
-    --bg-list-preview: #2c3542;
-    --bg-list-connected: #315f53;
-    --bg-list-header: #29313e;
-    --bg-menu: #242c37;
-    --bg-menu-selected: #3a4b60;
+    --bg-button: #2c2c2c;
+    --bg-button-hover: #3a3a3a;
+    --bg-disabled: #1a1a1a;
+    --bg-tool-hover: #353535;
+    --bg-tool-pressed: #474747;
+    --bg-input: #0f0f0f;
+    --bg-list: #111111;
+    --bg-list-preview: #262626;
+    --bg-list-header: #202020;
+    --bg-menu: #1e1e1e;
+    --bg-menu-selected: #363636;
 
-    /* Circle toolbar painting */
-    --color-capture-progress: #d3fff0;
-    --bg-capture-flash: rgba(240, 255, 250, 95);
-    --border-toolbar-badge: #8acbb8;
-    --bg-toolbar-badge: #29443e;
-    --color-toolbar-badge: #e4fff7;
+    /* Backgrounds: accent (lime) */
+    --bg-tool-checked: #c6ff00;
+    --bg-primary: #c6ff00;
+    --bg-primary-hover: #daff55;
+    --bg-primary-pressed: #a6d600;
+    --bg-input-selection: #c6ff00;
+    --bg-list-selected: #3e3e3e;
+    --bg-list-connected: #c6ff00;
 
-    /* Window previews (alpha values use the Qt 0..255 range) */
-    --border-window-highlight: #75d8bf;
-    --border-window-selection-glow: rgba(117, 216, 191, 45);
-    --bg-window-selection: rgba(117, 216, 191, 14);
+    /* Circle toolbar painting; outlines use --border-surface. */
+    --color-capture-progress: #c6ff00;
+    --bg-capture-flash: rgba(198, 255, 0, 95);
+    --border-toolbar-badge: #c6ff00;
+    --bg-toolbar-badge: #c6ff00;
+    --color-toolbar-badge: #101010;
 
-    /* Borders and separators */
+    /* Window previews (Qt alpha: 0..255) */
+    --border-window-highlight: #c6ff00;
+    --border-window-selection-glow: rgba(198, 255, 0, 45);
+    --bg-window-selection: rgba(198, 255, 0, 14);
+
+    /* Borders: one surface outline, one interaction outline, one disabled outline. */
     --border-width: 1px;
-    --border-surface: #46505f;
-    --border-button: #48556b;
-    --border-disabled: #333c4a;
-    --border-primary: #498875;
-    --border-input: #475467;
-    --border-focus: #79aa9b;
-    --border-list: #394454;
-    --border-menu: #4c586a;
-    --border-checkbox: #5a677c;
-    --color-menu-separator: #435064;
+    --border-surface: #3b3b3b;
+    --border-disabled: #2a2a2a;
+    --border-focus: #8c8c8c;
+    --border-checkbox: #555555;
+    --color-menu-separator: #353535;
 
     /* Corners and typography */
-    --radius-surface: 9px;
-    --radius-control: 5px;
+    --radius-surface: 10px;
+    --radius-control: 6px;
     --radius-tool: 6px;
-    --radius-input: 4px;
+    --radius-input: 5px;
     --radius-checkbox: 3px;
     --font-family: "Segoe UI", "Malgun Gothic";
     --font-size-body: 12px;
@@ -72,7 +91,9 @@
     --font-weight-heading: 600;
 }
 
-/* Base: application windows and shared text roles */
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
 QWidget {
     font-family: var(--font-family);
     font-size: var(--font-size-body);
@@ -82,98 +103,235 @@ QDialog, QWidget#programsWindow { background: var(--bg-window); }
 QLabel#heading { font-size: var(--font-size-heading); font-weight: var(--font-weight-heading); }
 QLabel#muted, QLabel#status { color: var(--color-text-muted); }
 
-/* Buttons: standard actions and primary actions */
+QToolTip {
+    background: var(--bg-menu);
+    color: var(--color-text);
+    border: var(--border-width) solid var(--border-surface);
+    padding: 4px 8px;
+}
+
+/* ------------------------------------------------------------------
+   Buttons
+   default  = neutral grey
+   primary  = lime (only QPushButton#primaryButton)
+   secondary= outlined (setProperty("secondary", True))
+   ------------------------------------------------------------------ */
 QPushButton {
     background: var(--bg-button);
-    border: var(--border-width) solid var(--border-button);
+    color: var(--color-text);
+    border: none;
     border-radius: var(--radius-control);
-    padding: 7px 12px;
+    padding: 7px 14px;
 }
-QPushButton:hover { background: var(--bg-button-hover); }
-QPushButton:disabled {
+QPushButton:hover { background: var(--bg-button-hover); color: var(--color-text-hover); }
+QPushButton:pressed { background: var(--bg-tool-pressed); color: var(--color-text-pressed); }
+
+QPushButton#primaryButton {
+    background: var(--bg-primary);
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-heading);
+}
+QPushButton#primaryButton:hover { background: var(--bg-primary-hover); color: var(--color-text-primary); }
+QPushButton#primaryButton:pressed { background: var(--bg-primary-pressed); color: var(--color-text-primary); }
+
+QPushButton[secondary="true"] {
+    background: var(--bg-transparent);
+    color: var(--color-text);
+    border: var(--border-width) solid var(--border-surface);
+    padding: 6px 13px;
+}
+QPushButton[secondary="true"]:hover {
+    background: var(--bg-button);
+    color: var(--color-text-hover);
+    border-color: var(--border-focus);
+}
+QPushButton[secondary="true"]:pressed { background: var(--bg-tool-pressed); }
+
+QPushButton:focus { outline: none; text-decoration: underline; }
+QPushButton[secondary="true"]:focus { border-color: var(--border-focus); }
+
+QPushButton:disabled,
+QPushButton#primaryButton:disabled {
     color: var(--color-text-disabled);
     background: var(--bg-disabled);
-    border-color: var(--border-disabled);
+    border: none;
+    text-decoration: none;
 }
-QPushButton#primaryButton { background: var(--bg-primary); border-color: var(--border-primary); }
-QPushButton#primaryButton:hover { background: var(--bg-primary-hover); }
+QPushButton[secondary="true"]:disabled {
+    background: var(--bg-transparent);
+    border: var(--border-width) solid var(--border-disabled);
+}
 
-/* Inputs: text fields, checkboxes and combo boxes */
-QLineEdit {
+/* ------------------------------------------------------------------
+   Inputs
+   ------------------------------------------------------------------ */
+QLineEdit, QSpinBox, QDoubleSpinBox {
     background: var(--bg-input);
-    border: var(--border-width) solid var(--border-input);
+    border: var(--border-width) solid var(--border-surface);
     border-radius: var(--radius-input);
-    padding: 7px;
+    padding: 7px 8px;
     selection-background-color: var(--bg-input-selection);
+    selection-color: var(--color-text-selected);
 }
-QLineEdit:focus { border-color: var(--border-focus); }
+QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover { border-color: #5c5c5c; }
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-color: var(--border-focus); }
 QLineEdit#compactField { padding: 4px 6px; }
-QCheckBox { spacing: 8px; }
-QCheckBox::indicator {
+QLineEdit:read-only { color: var(--color-text-muted); }
+
+QCheckBox, QRadioButton { spacing: 8px; }
+QCheckBox::indicator, QRadioButton::indicator {
     width: 14px;
     height: 14px;
     border: var(--border-width) solid var(--border-checkbox);
-    border-radius: var(--radius-checkbox);
     background: var(--bg-input);
 }
-QCheckBox::indicator:hover { border-color: var(--border-focus); }
-QCheckBox::indicator:checked {
-    background: var(--bg-primary-hover);
+QCheckBox::indicator { border-radius: var(--radius-checkbox); }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {
+    background: var(--bg-tool-hover);
     border-color: var(--border-focus);
+}
+QCheckBox::indicator:checked {
+    background: var(--bg-primary);
+    border-color: var(--bg-primary);
     image: url("../icons/icon_check.svg");
 }
+QRadioButton::indicator:checked {
+    background: var(--bg-primary);
+    border: 4px solid var(--bg-input);
+    outline: 1px solid var(--bg-primary);
+}
+
 QComboBox {
     background: var(--bg-input);
-    border: var(--border-width) solid var(--border-input);
+    border: var(--border-width) solid var(--border-surface);
     border-radius: var(--radius-input);
     padding: 4px 8px;
     min-height: 18px;
 }
-QComboBox:hover, QComboBox:focus { border-color: var(--border-focus); }
+QComboBox:hover { border-color: #5c5c5c; }
+QComboBox:focus { border-color: var(--border-focus); }
 QComboBox QAbstractItemView {
     background: var(--bg-menu);
-    border: var(--border-width) solid var(--border-menu);
+    border: var(--border-width) solid var(--border-surface);
     selection-background-color: var(--bg-menu-selected);
+    selection-color: var(--color-text-hover);
     outline: none;
 }
 
-/* Lists: program lists and shared headers */
+QSlider::groove:horizontal {
+    height: 4px;
+    background: var(--bg-button-hover);
+    border-radius: 2px;
+}
+QSlider::sub-page:horizontal { background: var(--bg-primary); border-radius: 2px; }
+QSlider::handle:horizontal {
+    width: 12px;
+    margin: -4px 0;
+    border-radius: 6px;
+    background: var(--color-text);
+}
+QSlider::handle:horizontal:hover { background: var(--color-text-hover); }
+
+QProgressBar {
+    background: var(--bg-input);
+    border: var(--border-width) solid var(--border-surface);
+    border-radius: var(--radius-input);
+    text-align: center;
+    min-height: 8px;
+}
+QProgressBar::chunk { background: var(--bg-primary); border-radius: var(--radius-input); }
+
+QGroupBox {
+    border: var(--border-width) solid var(--border-surface);
+    border-radius: var(--radius-control);
+    margin-top: 10px;
+    padding: 12px 10px 8px 10px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-heading);
+}
+
+/* disabled inputs */
+QCheckBox:disabled, QRadioButton:disabled { color: var(--color-text-disabled); }
+QCheckBox::indicator:disabled, QCheckBox::indicator:checked:disabled,
+QRadioButton::indicator:disabled, QRadioButton::indicator:checked:disabled {
+    background: var(--bg-disabled);
+    border-color: var(--border-disabled);
+}
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
+    background: var(--bg-disabled);
+    color: var(--color-text-disabled);
+    border-color: var(--border-disabled);
+}
+
+/* ------------------------------------------------------------------
+   Scrollbars (slim, neutral)
+   ------------------------------------------------------------------ */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: #4a4a4a; border-radius: 3px; min-height: 28px; }
+QScrollBar::handle:horizontal { background: #4a4a4a; border-radius: 3px; min-width: 28px; }
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: #6c6c6c; }
+QScrollBar::handle:vertical:pressed, QScrollBar::handle:horizontal:pressed { background: #8c8c8c; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; background: none; border: none; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
+
+/* ------------------------------------------------------------------
+   Lists
+   hover / preview = grey, selected = lighter grey, connected = lime
+   ------------------------------------------------------------------ */
 QTreeWidget {
     background: var(--bg-list);
     color: var(--color-text);
-    border: var(--border-width) solid var(--border-list);
+    border: var(--border-width) solid var(--border-surface);
     border-radius: var(--radius-control);
+    outline: none;
 }
-QTreeWidget::item { padding: 7px 4px; }
-QTreeWidget::item:selected { background: var(--bg-list-selected); color: var(--color-text-selected); }
-/* Program lists: one click previews a row; confirmed attachments stay green. */
+QTreeWidget::item { padding: 7px 6px; }
+QTreeWidget::item:hover:!selected { background: var(--bg-list-preview); color: var(--color-text-hover); }
+QTreeWidget::item:selected { background: var(--bg-list-selected); color: var(--color-text-hover); }
+
+/* Program lists: one click previews a row; confirmed attachments turn lime. */
 QTreeWidget#windowList {
     qproperty-connectedBackground: var(--bg-list-connected);
     qproperty-connectedForeground: var(--color-text-selected);
     outline: none;
 }
 QTreeWidget#windowList::item:selected {
-    background: var(--bg-list-preview);
-    color: var(--color-text-selected);
+    background: var(--bg-list-selected);
+    color: var(--color-text-hover);
 }
 QHeaderView::section {
     background: var(--bg-list-header);
-    padding: 7px;
+    padding: 7px 6px;
     border: none;
+    border-bottom: var(--border-width) solid var(--border-surface);
     color: var(--color-text-header);
 }
 
-/* Menus: toolbar and tray menus */
+/* ------------------------------------------------------------------
+   Menus
+   ------------------------------------------------------------------ */
 QMenu {
     background: var(--bg-menu);
-    border: var(--border-width) solid var(--border-menu);
+    border: var(--border-width) solid var(--border-surface);
+    border-radius: var(--radius-control);
     padding: 5px;
 }
 QMenu::item { padding: 8px 20px; border-radius: var(--radius-input); }
-QMenu::item:selected { background: var(--bg-menu-selected); }
+QMenu::item:selected { background: var(--bg-menu-selected); color: var(--color-text-hover); }
+QMenu::item:disabled { color: var(--color-text-disabled); }
 QMenu::separator { height: 1px; background: var(--color-menu-separator); margin: 4px 8px; }
 
-/* Surfaces: shared toolbar and dialog card appearance */
+/* ------------------------------------------------------------------
+   Surfaces
+   ------------------------------------------------------------------ */
 QFrame#toolbarSurface, QFrame#dialogSurface {
     background: var(--bg-surface);
     border: var(--border-width) solid var(--border-surface);
@@ -181,24 +339,36 @@ QFrame#toolbarSurface, QFrame#dialogSurface {
 }
 
 /* ToolbarWidget: shape theme. Registered names: circle (default), square.
-   Only the shape is chosen here (a stylesheet cannot describe a fan or a strip);
-   fills, borders and text keep coming from the tokens above.
-   Register more in Python with register_theme(). */
+   Only the shape is chosen here; fills, borders and text come from the tokens. */
 QWidget#toolbarWindow { qproperty-toolbarTheme: "circle"; }
 
-/* CmmButton */
-QToolButton#toolbarButton { background: var(--bg-transparent); border: none; border-radius: var(--radius-tool); }
-QToolButton#toolbarButton:hover { background: var(--bg-tool-hover); }
-QToolButton#toolbarButton:checked { background: var(--bg-tool-checked); }
-QToolButton#toolbarButton:pressed { background: var(--bg-tool-pressed); }
+/* ------------------------------------------------------------------
+   Toolbar button: grey hover, lime only when checked
+   ------------------------------------------------------------------ */
+QToolButton#toolbarButton {
+    background: var(--bg-transparent);
+    color: var(--color-text);
+    border: none;
+    border-radius: var(--radius-tool);
+}
+QToolButton#toolbarButton:hover { background: var(--bg-tool-hover); color: var(--color-text-hover); }
+QToolButton#toolbarButton:pressed { background: var(--bg-tool-pressed); color: var(--color-text-pressed); }
+QToolButton#toolbarButton:checked { background: var(--bg-tool-checked); color: var(--color-text-checked); }
+QToolButton#toolbarButton:checked:hover { background: var(--bg-primary-hover); color: var(--color-text-checked); }
+QToolButton#toolbarButton:checked:pressed { background: var(--bg-tool-pressed); color: var(--color-text-pressed); }
+QToolButton#toolbarButton:disabled,
+QToolButton#toolbarButton:checked:disabled { background: var(--bg-disabled); color: var(--color-text-disabled); }
 
-/* Capture region bar */
+/* ------------------------------------------------------------------
+   Capture region bar
+   ------------------------------------------------------------------ */
 QWidget#captureRegionBar {
     background: var(--bg-menu);
-    border: var(--border-width) solid var(--border-menu);
+    border: var(--border-width) solid var(--border-surface);
     border-radius: var(--radius-control);
 }
-QWidget#captureRegionBar QLabel, QWidget#captureRegionBar QToolButton {
+QWidget#captureRegionBar QLabel,
+QWidget#captureRegionBar QToolButton {
     color: var(--color-text);
     font-size: var(--font-size-body);
 }
@@ -208,22 +378,33 @@ QWidget#captureRegionBar QLabel#captureRegionMoveHandle {
     border-radius: var(--radius-tool);
     font-size: 16px;
 }
-QWidget#captureRegionBar QLabel#captureRegionMoveHandle:hover { background: var(--bg-tool-hover); }
+QWidget#captureRegionBar QLabel#captureRegionMoveHandle:hover {
+    background: var(--bg-tool-hover);
+    color: var(--color-text-hover);
+}
 QWidget#captureRegionBar QLineEdit#captureRegionSize { padding: 2px 5px; }
 QWidget#captureRegionBar QLineEdit#captureRegionSize:read-only { color: var(--color-text-muted); }
+
 QWidget#captureRegionBar QToolButton {
     background: var(--bg-transparent);
     border: none;
     border-radius: var(--radius-tool);
     padding: 3px 6px;
 }
-QWidget#captureRegionBar QToolButton#captureRegionButton { background: var(--bg-primary); }
-QWidget#captureRegionBar QToolButton#captureRegionButton:hover { background: var(--bg-primary-hover); }
-QWidget#captureRegionBar QToolButton:hover { background: var(--bg-tool-hover); }
-QWidget#captureRegionBar QToolButton:checked { background: var(--bg-tool-checked); }
-QWidget#captureRegionBar QToolButton:disabled { color: var(--color-text-muted); }
+QWidget#captureRegionBar QToolButton:hover { background: var(--bg-tool-hover); color: var(--color-text-hover); }
+QWidget#captureRegionBar QToolButton:checked { background: var(--bg-tool-checked); color: var(--color-text-checked); }
+QWidget#captureRegionBar QToolButton:checked:hover { background: var(--bg-primary-hover); color: var(--color-text-checked); }
+QWidget#captureRegionBar QToolButton#captureRegionButton { background: var(--bg-primary); color: var(--color-text-primary); }
+QWidget#captureRegionBar QToolButton#captureRegionButton:hover { background: var(--bg-primary-hover); color: var(--color-text-primary); }
 QWidget#captureRegionBar QToolButton:pressed,
-QWidget#captureRegionBar QToolButton#captureRegionButton:pressed { background: var(--bg-tool-pressed); }
+QWidget#captureRegionBar QToolButton:checked:pressed { background: var(--bg-tool-pressed); color: var(--color-text-pressed); }
+QWidget#captureRegionBar QToolButton#captureRegionButton:pressed { background: var(--bg-primary-pressed); color: var(--color-text-primary); }
+QWidget#captureRegionBar QToolButton:disabled,
+QWidget#captureRegionBar QToolButton:checked:disabled,
+QWidget#captureRegionBar QToolButton#captureRegionButton:disabled { background: var(--bg-disabled); color: var(--color-text-disabled); }
+
+QWidget#captureRegionBar QToolButton#captureRegionIcon { border-radius: 5px; padding: 3px 4px; }
+QFrame#captureRegionDivider { background: var(--color-menu-separator); border: none; }
 
 /* ToolbarPickerGesture */
 QWidget#targetPicker {
@@ -232,7 +413,9 @@ QWidget#targetPicker {
     border-radius: var(--radius-surface);
 }
 
-/* CmmDialogLayout: shared header, title and close button */
+/* ------------------------------------------------------------------
+   Dialog layout: header, title, close button
+   ------------------------------------------------------------------ */
 QDialog#positionDialog, QDialog#commonDialog, QDialog#SettingDialog { background: var(--bg-transparent); }
 QWidget#dialogHeader { background: var(--bg-transparent); }
 QLabel#dialogTitle {
@@ -248,30 +431,51 @@ QToolButton#closeButton {
     padding: 0;
     font-size: var(--font-size-small);
 }
-QToolButton#closeButton:hover { background: var(--bg-tool-hover); color: var(--color-text); }
-QToolButton#closeButton:pressed { background: var(--bg-tool-pressed); }
-QDialog#positionDialog QPushButton, QDialog#commonDialog QPushButton,
-QDialog#SettingDialog QPushButton { padding: 4px 14px; }
+QToolButton#closeButton:hover { background: var(--bg-tool-hover); color: var(--color-text-hover); }
+QToolButton#closeButton:pressed { background: var(--bg-tool-pressed); color: var(--color-text-pressed); }
+QToolButton#closeButton:disabled { background: var(--bg-disabled); color: var(--color-text-disabled); }
 
-/* CmmDialog / WdSizeDialog: body text and compact geometry fields */
-QLabel#fieldLabel { color: var(--color-text-subtle); font-size: var(--font-size-small); font-weight: var(--font-weight-heading); }
+/* Compact dialog buttons (secondary is 1px smaller to offset its outline) */
+QDialog#positionDialog QPushButton,
+QDialog#commonDialog QPushButton,
+QDialog#SettingDialog QPushButton { padding: 5px 16px; }
+QDialog#positionDialog QPushButton[secondary="true"],
+QDialog#commonDialog QPushButton[secondary="true"],
+QDialog#SettingDialog QPushButton[secondary="true"] { padding: 4px 15px; }
+
+/* Dialog body text / compact geometry fields */
+QLabel#fieldLabel {
+    color: var(--color-text-subtle);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-heading);
+}
 QDialog#positionDialog QLabel#status { font-size: var(--font-size-small); }
-QLabel#commonDialogText { color: var(--color-text-muted); font-size: var(--font-size-body); background: var(--bg-transparent); }
+QLabel#commonDialogText {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-body);
+    background: var(--bg-transparent);
+}
 
-/* SettingDialog: navigation tree, page title and divider */
+/* ------------------------------------------------------------------
+   SettingDialog: nav tree, page title, divider
+   ------------------------------------------------------------------ */
 QScrollArea#settingsScroll, QWidget#settingsViewport, QWidget#settingsContent {
     background: var(--bg-transparent);
     border: none;
 }
 QTreeWidget#settingNav {
     background: var(--bg-list);
-    border: var(--border-width) solid var(--border-list);
+    border: var(--border-width) solid var(--border-surface);
     border-radius: var(--radius-control);
     outline: none;
 }
-QTreeWidget#settingNav::item { padding: 6px 4px; }
+QTreeWidget#settingNav::item { padding: 7px 6px; }
 QTreeWidget#settingNav::branch { background: var(--bg-transparent); }
 QTreeWidget#settingNav::branch:selected { background: var(--bg-list-selected); }
-QTreeWidget#settingNav::item:hover:!selected { background: var(--bg-list-header); }
+QTreeWidget#settingNav::item:hover:!selected { background: var(--bg-list-preview); color: var(--color-text-hover); }
+QTreeWidget#settingNav::item:selected {
+    background: var(--bg-list-selected);
+    color: var(--color-text-hover);
+}
 QLabel#pageTitle { font-size: var(--font-size-page-title); font-weight: var(--font-weight-heading); }
-QFrame#pageLine { background: var(--border-list); border: none; }
+QFrame#pageLine { background: var(--border-surface); border: none; }

@@ -1,14 +1,15 @@
 """Floating windows and pointer input for region capture."""
 from PySide6.QtCore import QLocale, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (QBrush, QColor, QIcon, QIntValidator, QLinearGradient, QPainter, QPainterPath,
-                           QPalette, QPen, QPixmap)
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QToolButton, QWidget
+                           QPen, QPixmap)
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QWidget
 
 from src.adapters.windows import window_api
 from src.models.window_schema import WindowRect
 from src.ui.cmm.cmm_window_flags import REGION_GRIP_WINDOW_FLAGS, REGION_WINDOW_FLAGS
 from src.ui.cmm.cmm_window_overlay import CmmWindowOverlay
 from src.ui.resources import icon, theme_color, theme_token
+from src.ui.cmm.cmm_themed_tool_button import ThemedToolButton
 
 MIN_SIZE = 8
 CORNER_GRIP = 11
@@ -17,7 +18,6 @@ ICON_SIZE = QSize(16, 16)
 
 LOCK_ICON = {True: 'lock', False: 'unlock'}
 PIN_ICON = {True: 'pin', False: 'pin'}
-OFF_OPACITY = 0.45  # 꺼진 토글 아이콘을 흐리게 보여 켜짐/꺼짐을 구분
 SELECTION_DIM = QColor(0, 0, 0, 100)
 
 # edge: (가로 비율, 세로 비율, 커서)
@@ -74,24 +74,9 @@ def _glyph_icon(kind, color):
     return QIcon(pixmap)
 
 
-def _dimmed(source):
-    pixmap = source.pixmap(QSize(32, 32))
-    faded = QPixmap(pixmap.size())
-    faded.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(faded)
-    painter.setOpacity(OFF_OPACITY)
-    painter.drawPixmap(0, 0, pixmap)
-    painter.end()
-    return QIcon(faded)
-
-
 def _state_icons(names):
-    """{켜짐: 원본 아이콘, 꺼짐: 흐린 아이콘}"""
-    return {True: icon(names[True]), False: _dimmed(icon(names[False]))}
-
-
-def _rgba(color, alpha):
-    return f'rgba({color.red()}, {color.green()}, {color.blue()}, {alpha})'
+    """Keep artwork legible; checked backgrounds distinguish toggle state."""
+    return {True: icon(names[True]), False: icon(names[False])}
 
 
 class _RegionOutline(CmmWindowOverlay):
@@ -162,19 +147,11 @@ class RegionCaptureDialog(QWidget):
         self._shown_size = None
         self._outline = _RegionOutline()
 
-        highlight = theme_color('border-window-highlight')
         self._bar = QWidget(None, REGION_WINDOW_FLAGS)
         self._bar.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self._bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._bar.setObjectName('captureRegionBar')
-        self._bar.setStyleSheet(
-            "QToolButton#captureRegionIcon { border: none; border-radius: 5px; background: transparent; }"
-            f"QToolButton#captureRegionIcon:hover {{ background: {_rgba(highlight, 40)}; }}"
-            f"QToolButton#captureRegionIcon[active=\"true\"] {{ background: {_rgba(highlight, 120)}; }}"
-            f"QToolButton#captureRegionIcon[active=\"true\"]:hover {{ background: {_rgba(highlight, 150)}; }}"
-            "QFrame#captureRegionDivider { background: rgba(128, 128, 128, 90); border: none; }"
-        )
-        glyph_color = self._bar.palette().color(QPalette.ColorRole.ButtonText)
+        glyph_color = theme_color('color-text')
 
         layout = QHBoxLayout(self._bar)
         layout.setContentsMargins(6, 4, 4, 4)
@@ -206,7 +183,7 @@ class RegionCaptureDialog(QWidget):
         self._pin = self._icon_button(_state_icons(PIN_ICON), '위치 고정', checkable=True)
         self._pin.clicked[bool].connect(self.pin_requested.emit)
 
-        self._capture = QToolButton(self._bar)
+        self._capture = ThemedToolButton(self._bar)
         self._capture.setObjectName('captureRegionButton')
         self._capture.setIcon(icon('camera'))
         self._capture.setIconSize(ICON_SIZE)
@@ -245,7 +222,7 @@ class RegionCaptureDialog(QWidget):
 
     def _icon_button(self, icons, tooltip, *, checkable=False):
         """icons: QIcon, 또는 checkable일 때 {켜짐: QIcon, 꺼짐: QIcon}."""
-        button = QToolButton(self._bar)
+        button = ThemedToolButton(self._bar)
         button.setObjectName('captureRegionIcon')
         button.setIconSize(ICON_SIZE)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
@@ -255,19 +232,11 @@ class RegionCaptureDialog(QWidget):
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
         if checkable:
-            # :checked 의사 상태 대신 'active' 속성으로 표시해 테마 스타일과 충돌하지 않게 한다.
-            button.toggled.connect(lambda on, b=button, i=icons: self._show_state(b, i, on))
-            self._show_state(button, icons, False)
+            button.toggled.connect(lambda on, b=button, i=icons: b.setIcon(i[bool(on)]))
+            button.setIcon(icons[False])
         else:
             button.setIcon(icons)
         return button
-
-    @staticmethod
-    def _show_state(button, icons, on):
-        button.setIcon(icons[bool(on)])
-        button.setProperty('active', bool(on))
-        button.style().unpolish(button)
-        button.style().polish(button)
 
     def _divider(self):
         line = QFrame(self._bar)

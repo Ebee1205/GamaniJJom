@@ -115,7 +115,8 @@ class ToolbarCoverWidget(QWidget):
         return CoverState(
             dock=self.dock, locked=self.lock_button.isChecked(), hovered=self.underMouse(),
             primary_screen=self._primary_screen, busy=self._busy, spin_angle=self._angle,
-            flashing=time.monotonic() < self._flash_until)
+            flashing=time.monotonic() < self._flash_until,
+            pressed=self._press is not None and not self._moving)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -146,6 +147,7 @@ class ToolbarCoverWidget(QWidget):
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self._press = event.globalPosition()
+            self.update()
             self._moving = False
         elif event.button() == Qt.MouseButton.RightButton:
             self.expand(right_tracking=True)
@@ -169,6 +171,7 @@ class ToolbarCoverWidget(QWidget):
             moving = self._moving
             self._press = None
             self._moving = False
+            self.update()
             if moving:
                 self.drag_finished.emit()
             elif self.theme.cover_contains(event.position()):

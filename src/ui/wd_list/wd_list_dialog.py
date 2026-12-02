@@ -85,6 +85,7 @@ class WdListDialog(QDialog):
         self.status.setWordWrap(True)
         buttons.addWidget(self.status, 1)
         self.cancel_button = QPushButton("취소")
+        self.cancel_button.setProperty("secondary", True)
         self.cancel_button.setAutoDefault(False)
         self.cancel_button.clicked.connect(self.reject)
         self.confirm_button = QPushButton("연결")

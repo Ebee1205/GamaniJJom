@@ -59,6 +59,7 @@ class CmmDialog(QDialog):
     def _build_buttons(self) -> QHBoxLayout:
         """오른쪽 정렬: [취소] [확인]"""
         self.cancel_button = QPushButton("취소")
+        self.cancel_button.setProperty("secondary", True)
         self.cancel_button.clicked.connect(self.reject)
 
         self.confirm_button = QPushButton(self.ok_text)

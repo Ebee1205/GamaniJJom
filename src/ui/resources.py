@@ -3,7 +3,8 @@ from pathlib import Path
 from functools import lru_cache
 import re
 
-from PySide6.QtGui import QColor, QIcon
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 
 RESOURCE_ROOT = Path(__file__).resolve().parents[2] / "resource"
 APP_ICON_PATH = RESOURCE_ROOT / "app.ico"
@@ -18,6 +19,28 @@ def icon(name: str) -> QIcon:
 
 def app_icon() -> QIcon:
     return QIcon(str(APP_ICON_PATH))
+
+
+def tinted_icon(source: QIcon, color: QColor) -> QIcon:
+    """Tint monochrome UI artwork while retaining its alpha mask and shape."""
+    result = QIcon()
+    for extent in (16, 18, 22, 24, 26, 32, 48, 64):
+        pixmap = source.pixmap(QSize(extent, extent))
+        if pixmap.isNull():
+            continue
+        painted = QPixmap(pixmap.size())
+        painted.setDevicePixelRatio(pixmap.devicePixelRatio())
+        painted.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(painted)
+        painter.drawPixmap(0, 0, pixmap)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fillRect(painted.rect(), color)
+        painter.end()
+        # Explicit modes avoid Qt recoloring disabled/active icons afterwards.
+        for mode in QIcon.Mode:
+            for state in QIcon.State:
+                result.addPixmap(painted, mode, state)
+    return result
 
 
 def apply_theme(app) -> None:

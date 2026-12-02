@@ -40,7 +40,7 @@ class _WindowListDelegate(QStyledItemDelegate):
         self.initStyleOption(styled, index)
         view = self.parent()
         # The QSS :selected background is reserved for the unconfirmed preview.
-        styled.state &= ~QStyle.StateFlag.State_Selected
+        styled.state &= ~(QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_MouseOver)
         background = view.connectedBackground
         if background.isValid():
             styled.backgroundBrush = QBrush(background)

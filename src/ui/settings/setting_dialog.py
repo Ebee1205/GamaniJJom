@@ -169,6 +169,7 @@ class SettingDialog(QDialog):
         self.ok_button.clicked.connect(self.accept)
 
         self.cancel_button = QPushButton("취소")
+        self.cancel_button.setProperty("secondary", True)
         self.cancel_button.clicked.connect(self.reject)
 
         self.apply_button = QPushButton("적용")
