@@ -120,7 +120,8 @@ class ToolbarInnerWidget(QWidget):
         elif zone == ZONE_PRIMARY or slots.submenu_parent is None:
             index = slots.slot_at(point, self.selected)
             self.selected = index
-            if index is not None and self.tools[index].children:
+            if (index is not None and self.tools[index].children
+                    and self.toolbar.tool_enabled(self.tools[index].id)):
                 self._open_submenu(index)
             else:
                 slots.close_submenu()
@@ -140,7 +141,8 @@ class ToolbarInnerWidget(QWidget):
         self.toolbar.activate_tool(tool.id)
 
     def choose(self, index):
-        if index is None or not 0 <= index < len(self.tools):
+        if (index is None or not 0 <= index < len(self.tools)
+                or not self.toolbar.tool_enabled(self.tools[index].id)):
             self.close_menu()
         elif self.tools[index].children:
             self._open_submenu(index)

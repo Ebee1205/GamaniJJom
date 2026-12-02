@@ -211,7 +211,7 @@ class ToolbarTheme(ABC):
         painter.scale(scale, scale)
         painter.translate(-center)
         for index, tool in enumerate(view.tools):
-            enabled = bool(tool.children) or toolbar.tool_enabled(tool.id)
+            enabled = toolbar.tool_enabled(tool.id)
             active = toolbar.tool_checked(tool.id)
             hovered = index == view.selected
             fill = (('bg-primary-hover' if hovered else 'bg-tool-checked') if active
