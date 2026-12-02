@@ -23,7 +23,7 @@ def clamp_position(x, y, size, area):
             max(area.y, min(y, area.y + max(0, area.height - size.height))))
 
 
-def attached_position(target, toolbar, placement, scale, *, maximized=False):
+def attached_position(target, toolbar, placement, scale, *, maximized=False, area=None):
     # None means the default maximized placement, below caption buttons.
     placement = placement or AttachedPlacement(ToolbarEdge.RIGHT, 48)
     offset = round(placement.offset_dip * scale)
@@ -41,6 +41,9 @@ def attached_position(target, toolbar, placement, scale, *, maximized=False):
         # Reserve a conservative title-button region, including custom frames.
         if y < target.y + round(40 * scale) and x + toolbar.width > target.x + target.width - round(150 * scale):
             y = target.y + round(48 * scale)
+    elif area is not None:
+        # Outside placement may leave the work area; keep the toolbar reachable.
+        x, y = clamp_position(x, y, toolbar, area)
     return x, y
 
 
@@ -64,7 +67,10 @@ def snap_candidate(target, toolbar, scale, *, maximized=False):
                          _gap(toolbar.y, toolbar.y + toolbar.height, y0, y1)) / scale
         if distance > SNAP_DISTANCE_DIP or (best and distance >= best.distance_dip):
             continue
-        offset = ((toolbar.x - r.x) if edge in (ToolbarEdge.TOP, ToolbarEdge.BOTTOM)
-                  else (toolbar.y - r.y)) / scale
+        horizontal = edge in (ToolbarEdge.TOP, ToolbarEdge.BOTTOM)
+        # Corner drops clamp to the finite edge so the toolbar stays on the target's side.
+        length = (r.width - toolbar.width) if horizontal else (r.height - toolbar.height)
+        offset = (toolbar.x - r.x) if horizontal else (toolbar.y - r.y)
+        offset = max(0, min(offset, length)) / scale
         best = SnapCandidate(target.reference, AttachedPlacement(edge, offset), distance, maximized)
     return best

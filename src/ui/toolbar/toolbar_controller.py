@@ -375,10 +375,11 @@ class ToolbarController(QObject):
         # Resolve in Qt logical coordinates before hiding the toolbar or scheduling capture.
         screen = ((QGuiApplication.screenAt(self.window.frameGeometry().center())
                    or self.window.screen()) if primary else None)
-        self._capturing_primary_screen = primary
+        snapshot = self._snapshot
+        self._capturing_primary_screen = primary or (snapshot is not None and snapshot.fullscreen)
         self._capturing = True
         self._set_capture_busy(True)
-        if primary:
+        if self._capturing_primary_screen:
             self._hide_capture_controls()
         # Give the shutter/progress frame time to paint before synchronous capture.
         QTimer.singleShot(35, lambda: self._complete_capture(target, screen=screen))

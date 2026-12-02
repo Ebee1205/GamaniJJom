@@ -9,7 +9,9 @@ a = Analysis(
     binaries=[],
     datas=[(str(root / 'resource'), 'resource'),
            (str(root / 'src' / 'config' / 'gamani-jjom.prod.cfg.json'), 'src/config')],
-    hiddenimports=collect_submodules('src'),
+    hiddenimports=(collect_submodules('src')
+                   + collect_submodules('dxcam', filter=lambda name: 'winrt' not in name
+                                        and 'cv2' not in name)),
     hookspath=[],
     runtime_hooks=[str(root / 'packaging' / 'windowed_runtime.py')],
     excludes=['PyQt5', 'PyQt6', 'PySide2', 'tkinter', 'pytest'],

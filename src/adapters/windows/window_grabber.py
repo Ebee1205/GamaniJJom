@@ -1,4 +1,4 @@
-"""Grab a window's pixels as a QPixmap (Win32 PrintWindow)."""
+"""Capture desktop/game pixels with DXGI and ordinary windows with PrintWindow."""
 import ctypes
 
 import win32con
@@ -6,10 +6,9 @@ import win32gui
 import win32ui
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPixmap
 
-from src.adapters.windows import window_api
+from src.adapters.windows import desktop_capture, window_api
 from src.models.window_schema import WindowRect
 
-CAPTUREBLT = 0x40000000  # Include layered windows in a desktop BitBlt.
 PW_RENDERFULLCONTENT = 0x00000002  # Win8.1+ : DWM/GPU 렌더링 창도 캡처
 GWL_EXSTYLE = -20
 WS_EX_LAYERED = 0x00080000
@@ -28,16 +27,26 @@ class WindowGrabber:
         """Grab one complete QScreen, retaining its native pixel resolution."""
         if screen is None:
             raise OSError("캡처할 모니터를 찾을 수 없습니다.")
-        pixmap = screen.grabWindow(0)
-        if pixmap.isNull():
-            raise OSError("모니터 화면을 캡처하지 못했습니다.")
-        return pixmap
+        # On Windows Qt scales screen sizes but preserves native screen origins.
+        # QScreen.name() may be a friendly model name rather than a DXGI device name.
+        origin = screen.geometry().topLeft()
+        monitor = window_api.monitor_at(origin.x(), origin.y())
+        return desktop_capture.grab_monitor(monitor.device)
 
     def grab(self, hwnd: int) -> QPixmap:
         self._restore_if_minimized(hwnd)
         outer, visible = window_api.capture_bounds(hwnd)
         if outer.width <= 0 or outer.height <= 0:
             raise ValueError("창 크기가 올바르지 않습니다.")
+        if window_api.foreground_window() == hwnd:
+            bounds = window_api.monitor_bounds(hwnd, work=False)
+            if all(abs(a - b) <= 1 for a, b in (
+                (visible.x, bounds.x), (visible.y, bounds.y),
+                (visible.x + visible.width, bounds.x + bounds.width),
+                (visible.y + visible.height, bounds.y + bounds.height),
+            )):
+                # PrintWindow may report success but return black for GPU-rendered games.
+                return self.grab_region(visible)
         pixmap = self._print_window(hwnd, outer.width, outer.height)
         pixmap = self._crop_visible_frame(pixmap, outer, visible)
         return self._apply_opacity(pixmap, self._window_opacity(hwnd))
@@ -52,38 +61,23 @@ class WindowGrabber:
             right = min(rect.x + rect.width, bounds.x + bounds.width)
             bottom = min(rect.y + rect.height, bounds.y + bounds.height)
             if x < right and y < bottom:
-                intersections.append(WindowRect(x, y, right - x, bottom - y))
+                intersections.append((monitor, WindowRect(x, y, right - x, bottom - y)))
         if not intersections:
             raise ValueError("캡처 영역이 화면 밖에 있습니다.")
 
-        screen_handle = win32gui.GetDC(0)
-        if not screen_handle:
-            raise OSError("화면 캡처 장치를 열지 못했습니다.")
-        source = memory = bitmap = None
+        result = QPixmap(rect.width, rect.height)
+        result.fill(QColor('black'))
+        painter = QPainter(result)
         try:
-            source = win32ui.CreateDCFromHandle(screen_handle)
-            memory = source.CreateCompatibleDC()
-            bitmap = win32ui.CreateBitmap()
-            bitmap.CreateCompatibleBitmap(source, rect.width, rect.height)
-            memory.SelectObject(bitmap)
-            memory.PatBlt((0, 0), (rect.width, rect.height), win32con.BLACKNESS)
-            for piece in intersections:
-                memory.BitBlt((piece.x - rect.x, piece.y - rect.y),
-                              (piece.width, piece.height), source, (piece.x, piece.y),
-                              win32con.SRCCOPY | CAPTUREBLT)
-            # GetBitmapBits requires the bitmap to have been deselected from its DC.
-            memory.DeleteDC()
-            memory = None
-            pixmap = WindowGrabber._bitmap_to_pixmap(bitmap, QImage.Format.Format_RGB32)
-            if pixmap.isNull():
-                raise OSError("영역의 픽셀을 읽지 못했습니다.")
-            return pixmap
+            for monitor, piece in intersections:
+                pixels = desktop_capture.grab_monitor(monitor.device)
+                bounds = monitor.bounds
+                painter.drawPixmap(piece.x - rect.x, piece.y - rect.y, pixels,
+                                   piece.x - bounds.x, piece.y - bounds.y,
+                                   piece.width, piece.height)
         finally:
-            if memory is not None:
-                memory.DeleteDC()
-            if bitmap is not None:
-                win32gui.DeleteObject(bitmap.GetHandle())
-            win32gui.ReleaseDC(0, screen_handle)
+            painter.end()
+        return result
 
     # ------------------------------------------------------------------
     @staticmethod

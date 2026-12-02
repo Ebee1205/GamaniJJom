@@ -128,7 +128,8 @@ class ToolbarService:
 
     def confirm_candidate(self, target, rect):
         if (not window_api.is_regular_window(target.hwnd)
-                or window_api.is_minimized(target.hwnd)):
+                or window_api.is_minimized(target.hwnd)
+                or self._is_fullscreen(target)):
             return None
         return snap_candidate(target, rect, self.monitor(target.rect).scale,
                               maximized=window_api.is_maximized(target.hwnd))
@@ -147,9 +148,21 @@ class ToolbarService:
                                            maximized=window_api.is_maximized(hwnd))
             except OSError:
                 continue
-            if candidate is not None and (best is None or candidate.distance_dip < best.distance_dip):
-                best, info = candidate, current
+            if candidate is None or (best is not None and candidate.distance_dip >= best.distance_dip):
+                continue
+            # Fullscreen is checked only for a closer candidate to keep the poll cheap.
+            if self._is_fullscreen(current):
+                continue
+            best, info = candidate, current
         return best, info
+
+    @staticmethod
+    def _is_fullscreen(target):
+        hwnd = target.hwnd
+        return window_api.is_fullscreen(
+            target, minimized=window_api.is_minimized(hwnd),
+            maximized=window_api.is_maximized(hwnd), visible=window_api.is_visible(hwnd),
+        )
 
     def render(self, handle, state, snapshot, *, dragging=False):
         toolbar = self.toolbar_rect(handle)
@@ -157,7 +170,7 @@ class ToolbarService:
             monitor = self.monitor(snapshot.target.rect)
             placement = state.maximized_placement if snapshot.maximized else state.normal_placement
             x, y = attached_position(snapshot.target.rect, toolbar, placement, monitor.scale,
-                                     maximized=snapshot.maximized)
+                                     maximized=snapshot.maximized, area=monitor.work_area)
             if self.radial and not snapshot.maximized:
                 # HTML positions the circle's center directly on the target edge.
                 edge = placement.edge.value if placement is not None else 'right'
