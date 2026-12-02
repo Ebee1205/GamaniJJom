@@ -146,12 +146,12 @@ class ToolbarService:
                     continue
                 candidate = snap_candidate(current, rect, self.monitor(current.rect).scale,
                                            maximized=window_api.is_maximized(hwnd))
+                if candidate is None or (best is not None and candidate.distance_dip >= best.distance_dip):
+                    continue
+                # A target can close while this native check is running; skip it and keep dragging.
+                if self._is_fullscreen(current):
+                    continue
             except OSError:
-                continue
-            if candidate is None or (best is not None and candidate.distance_dip >= best.distance_dip):
-                continue
-            # Fullscreen is checked only for a closer candidate to keep the poll cheap.
-            if self._is_fullscreen(current):
                 continue
             best, info = candidate, current
         return best, info
@@ -170,18 +170,20 @@ class ToolbarService:
             monitor = self.monitor(snapshot.target.rect)
             placement = state.maximized_placement if snapshot.maximized else state.normal_placement
             x, y = attached_position(snapshot.target.rect, toolbar, placement, monitor.scale,
-                                     maximized=snapshot.maximized, area=monitor.work_area)
-            if self.radial and not snapshot.maximized:
-                # HTML positions the circle's center directly on the target edge.
+                                     maximized=snapshot.maximized,
+                                     area=None if self.radial else monitor.work_area)
+            if self.radial:
+                # Position the visible semicircle flush with the edge, inside or outside.
+                direction = -1 if snapshot.maximized else 1
                 edge = placement.edge.value if placement is not None else 'right'
                 if edge == 'top':
-                    y += toolbar.height // 2
+                    y += direction * (toolbar.height // 2)
                 elif edge == 'bottom':
-                    y -= toolbar.height // 2
+                    y -= direction * (toolbar.height // 2)
                 elif edge == 'left':
-                    x += toolbar.width // 2
+                    x += direction * (toolbar.width // 2)
                 else:
-                    x -= toolbar.width // 2
+                    x -= direction * (toolbar.width // 2)
         elif state.connected and state.free_anchor is not None and snapshot is not None:
             monitor = self.monitor(snapshot.target.rect)
             x = snapshot.target.rect.x + round(state.free_anchor.x_dip * monitor.scale)
@@ -198,7 +200,22 @@ class ToolbarService:
                 x, y = (monitor.work_area.x + monitor.work_area.width - toolbar.width - margin,
                         monitor.work_area.y + margin)
         if state.attached or not dragging:
-            x, y = clamp_position(x, y, toolbar, monitor.work_area)
+            area = monitor.work_area
+            if self.radial and state.attached and snapshot is not None:
+                # The hidden half may extend beyond the monitor; clamp only painted pixels.
+                dock = placement.edge.value if placement is not None else 'right'
+                if snapshot.maximized:
+                    dock = {'right': 'left', 'left': 'right', 'top': 'bottom', 'bottom': 'top'}[dock]
+                half_w, half_h = toolbar.width // 2, toolbar.height // 2
+                if dock == 'right':
+                    area = WindowRect(area.x - half_w, area.y, area.width + half_w, area.height)
+                elif dock == 'left':
+                    area = WindowRect(area.x, area.y, area.width + half_w, area.height)
+                elif dock == 'bottom':
+                    area = WindowRect(area.x, area.y - half_h, area.width, area.height + half_h)
+                else:
+                    area = WindowRect(area.x, area.y, area.width, area.height + half_h)
+            x, y = clamp_position(x, y, toolbar, area)
         if (x, y) != (toolbar.x, toolbar.y):
             window_api.place_toolbar(handle, x, y)
         ordered = window_api.set_toolbar_order(

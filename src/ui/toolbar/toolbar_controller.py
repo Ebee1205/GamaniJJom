@@ -289,7 +289,7 @@ class ToolbarController(QObject):
         self.update()
 
     def begin_target_pick(self):
-        from ui.toolbar.toolbar_picker_gesture import ToolbarPickerGesture
+        from src.ui.toolbar.toolbar_picker_gesture import ToolbarPickerGesture
         if self._region is not None:
             self._region.cancel_selection()
         self._debug("PICKER", "Window selection requested")

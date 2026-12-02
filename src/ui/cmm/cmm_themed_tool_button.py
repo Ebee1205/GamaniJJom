@@ -10,12 +10,12 @@ class ThemedToolButton(QToolButton):
         self.initStyleOption(option)
         if not self.isEnabled():
             token = 'color-text-disabled'
+        elif self.objectName() == 'captureRegionButton':
+            token = 'color-text-primary'
         elif self.isDown():
             token = 'color-text-pressed'
         elif self.isChecked():
             token = 'color-text-checked'
-        elif self.objectName() == 'captureRegionButton':
-            token = 'color-text-primary'
         elif self.underMouse():
             token = 'color-text-hover'
         else:

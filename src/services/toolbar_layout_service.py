@@ -26,8 +26,10 @@ def clamp_position(x, y, size, area):
 def attached_position(target, toolbar, placement, scale, *, maximized=False, area=None):
     # None means the default maximized placement, below caption buttons.
     placement = placement or AttachedPlacement(ToolbarEdge.RIGHT, 48)
-    offset = round(placement.offset_dip * scale)
     edge = placement.edge
+    horizontal = edge in (ToolbarEdge.TOP, ToolbarEdge.BOTTOM)
+    length = target.width - toolbar.width if horizontal else target.height - toolbar.height
+    offset = max(0, min(round(placement.offset_dip * scale), max(0, length)))
     if edge == ToolbarEdge.TOP:
         x, y = target.x + offset, target.y if maximized else target.y - toolbar.height
     elif edge == ToolbarEdge.BOTTOM:
@@ -40,7 +42,12 @@ def attached_position(target, toolbar, placement, scale, *, maximized=False, are
         x, y = clamp_position(x, y, toolbar, target)
         # Reserve a conservative title-button region, including custom frames.
         if y < target.y + round(40 * scale) and x + toolbar.width > target.x + target.width - round(150 * scale):
-            y = target.y + round(48 * scale)
+            if edge == ToolbarEdge.TOP:
+                # Stay flush with the top edge; avoid caption buttons by sliding sideways.
+                x = max(target.x, target.x + target.width - round(150 * scale) - toolbar.width)
+            else:
+                y = min(target.y + max(0, target.height - toolbar.height),
+                        target.y + round(48 * scale))
     elif area is not None:
         # Outside placement may leave the work area; keep the toolbar reachable.
         x, y = clamp_position(x, y, toolbar, area)

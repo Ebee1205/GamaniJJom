@@ -49,7 +49,17 @@ try {
     if ($check.ExitCode -ne 0) { throw "Frozen startup check failed. See $checkData\GamaniJJom\startup.log." }
     $smoke = Start-Process -FilePath $executable -ArgumentList '--smoke-test' -PassThru -Wait -WindowStyle Hidden
     if ($smoke.ExitCode -ne 0) { throw "Frozen GUI smoke test failed. See $checkData\GamaniJJom\logs." }
-    Get-FileHash -LiteralPath $executable -Algorithm SHA256
+    # Do not require the optional Microsoft.PowerShell.Utility module for hashing.
+    $hashStream = [System.IO.File]::OpenRead($executable)
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $exeHash = [System.BitConverter]::ToString($sha256.ComputeHash($hashStream)).Replace('-', '')
+        Write-Host "SHA256: $exeHash"
+    }
+    finally {
+        $sha256.Dispose()
+        $hashStream.Dispose()
+    }
     Write-Host "Built and checked: $executable"
 }
 finally {

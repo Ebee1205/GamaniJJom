@@ -137,8 +137,10 @@ def run(ctx, args: argparse.Namespace) -> ExitCode:
     from src.ui.application import DesktopController
 
     if args.check:
+        import dxcam
+        from dxcam.processor import _numpy_kernels
         run_log_selftest(ctx.log)
-        print("Configuration, logger, PySide6 and Win32 imports OK (GUI not tested).")
+        print("Configuration, logger, PySide6, Win32 and DXGI native imports OK (GUI not tested).")
         return ExitCode.OK
 
     guard = acquire_single_instance(ctx.log)
