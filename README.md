@@ -54,7 +54,7 @@ GamaniJJom(가만히쫌)은 **Windows에서 화면을 캡처하고 프로그램 
 
 | 파일 | 설명 |
 |------|------|
-| `GamaniJJom.exe` | Windows용 실행 파일 — v0.1.1 |
+| `GamaniJJom.exe` | [Windows용 실행 파일 — v0.1.1](Releases/v0.1.0/GamaniJJom-v0.1.1.exe) |
 
 > 📎 실행 파일은 이 글 하단의 **Assets**(또는 첨부파일)에서 받을 수 있어요.
 
